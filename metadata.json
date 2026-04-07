@@ -1,0 +1,5 @@
+{
+  "name": "School Management App",
+  "description": "A school management application with separate logins for the school admin and teachers.",
+  "requestFramePermissions": []
+}

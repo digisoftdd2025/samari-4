@@ -1,0 +1,83 @@
+{
+  "entities": {
+    "Teacher": {
+      "title": "Teacher",
+      "description": "A teacher account created by the school.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "name": { "type": "string", "description": "Teacher's full name" },
+        "mobileNo": { "type": "string", "description": "Teacher's mobile number" },
+        "role": { "type": "string", "enum": ["teacher"], "description": "Role of the user" },
+        "schoolId": { "type": "string", "description": "UID of the school this teacher belongs to" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "mobileNo", "role", "schoolId", "createdAt"]
+    },
+    "School": {
+      "title": "School Details",
+      "description": "Details of the school",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "diseCode": { "type": "string" },
+        "village": { "type": "string" },
+        "taluka": { "type": "string" },
+        "district": { "type": "string" },
+        "state": { "type": "string" },
+        "logo": { "type": "string", "description": "Base64 encoded logo image" }
+      }
+    },
+    "ClassRecord": {
+      "title": "Class Record",
+      "description": "Student counts for a specific class and section",
+      "type": "object",
+      "properties": {
+        "standard": { "type": "string" },
+        "section": { "type": "string" },
+        "scBoys": { "type": "number" },
+        "scGirls": { "type": "number" },
+        "stBoys": { "type": "number" },
+        "stGirls": { "type": "number" },
+        "obcBoys": { "type": "number" },
+        "obcGirls": { "type": "number" },
+        "generalBoys": { "type": "number" },
+        "generalGirls": { "type": "number" },
+        "totalBoys": { "type": "number" },
+        "totalGirls": { "type": "number" },
+        "total": { "type": "number" },
+        "schoolId": { "type": "string" }
+      }
+    }
+  },
+  "firestore": {
+    "/teachers/{teacherId}": {
+      "schema": { "$ref": "#/entities/Teacher" },
+      "description": "Collection of teachers."
+    },
+    "/schools/{schoolId}": {
+      "schema": { "$ref": "#/entities/School" },
+      "description": "School details."
+    },
+    "/classes/{classId}": {
+      "schema": { "$ref": "#/entities/ClassRecord" },
+      "description": "Class records."
+    },
+    "/attendance/{attendanceId}": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "date": { "type": "string" },
+          "standard": { "type": "string" },
+          "section": { "type": "string" },
+          "schoolId": { "type": "string" },
+          "teacherUid": { "type": "string" },
+          "present": { "$ref": "#/entities/ClassRecord" },
+          "mdm": { "$ref": "#/entities/ClassRecord" },
+          "breakfast": { "$ref": "#/entities/ClassRecord" }
+        }
+      },
+      "description": "Daily attendance and meal records."
+    }
+  }
+}

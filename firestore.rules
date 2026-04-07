@@ -1,0 +1,64 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    function isSuperAdmin() {
+      return isAuthenticated() && request.auth.token.email == 'maruti299@gmail.com';
+    }
+    function isSchoolAdmin() {
+      return isAuthenticated() && 
+             (request.auth.token.email.matches(".*@school\\.app$") && 
+              !request.auth.token.email.matches(".*@teacher\\.school\\.app$") || 
+              isSuperAdmin());
+    }
+    function isOwner(userId) {
+      return isAuthenticated() && (request.auth.uid == userId || isSuperAdmin());
+    }
+    function isSchoolOwner(schoolId) {
+      return isSchoolAdmin() && (request.auth.uid == schoolId || isSuperAdmin());
+    }
+    function isValidTeacher(data) {
+      return data.keys().hasAll(['uid', 'name', 'mobileNo', 'role', 'createdAt']) &&
+             data.uid is string &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.mobileNo is string && data.mobileNo.size() >= 10 && data.mobileNo.size() < 15 &&
+             data.role == 'teacher' &&
+             data.createdAt is string;
+    }
+
+    function isValidSchool(data) {
+      return data.keys().hasAll(['name', 'diseCode', 'createdAt']) &&
+             data.name is string && data.name.size() > 0 &&
+             data.diseCode is string && data.diseCode.size() > 0;
+    }
+
+    match /teachers/{teacherId} {
+      allow read: if isSuperAdmin() || 
+                     isOwner(teacherId) || 
+                     (isSchoolAdmin() && (resource == null || resource.data.schoolId == request.auth.uid));
+      allow create: if (isSchoolAdmin() || isSuperAdmin()) && isValidTeacher(request.resource.data) && request.resource.data.uid == teacherId;
+      allow update: if (isSchoolAdmin() || isSuperAdmin()) && isValidTeacher(request.resource.data) && request.resource.data.uid == resource.data.uid;
+      allow delete: if isSchoolAdmin() || isSuperAdmin();
+    }
+    
+    match /schools/{schoolId} {
+      allow read: if isAuthenticated();
+      allow create: if isSuperAdmin() && isValidSchool(request.resource.data);
+      allow update: if (isSchoolOwner(schoolId) && request.resource.data.name == resource.data.name) || isSuperAdmin();
+      allow delete: if isSuperAdmin();
+    }
+    
+    match /classes/{classId} {
+      allow read: if isAuthenticated();
+      allow write: if isSchoolAdmin();
+    }
+
+    match /attendance/{attendanceId} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated();
+    }
+  }
+}
